@@ -8,7 +8,7 @@ window.BOAT_CONFIG = {
   target: 75000,
 
   // How much you'd already saved before you started logging months here.
-  startBalance: 6000,
+  startBalance: 10000,
 
   // The month you started this savings plan, format "YYYY-MM".
   // Used to calculate the "Time to departure" progress figure.
