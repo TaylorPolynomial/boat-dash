@@ -128,7 +128,8 @@
   </div>
 </div>
 
-<script src="config.js"></script>
+<!-- Load config.js with a unique query string so browsers never reuse a stale cached copy. -->
+<script>document.write('<script src="config.js?v=' + Date.now() + '"><\/script>');</script>
 <script src="vendor/d3.v7.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
 <script src="vendor/land-110m.js"></script>
@@ -153,7 +154,9 @@
   function prettyMonth(s){ var p=s.split("-"); return new Date(+p[0],+p[1]-1,1).toLocaleDateString("en-GB",{month:"short",year:"numeric"}); }
 
   function derived(){
-    var total = +state.saved || 0;
+    // Fall back to the old startBalance + entries format if an outdated config.js is loaded.
+    var total = state.saved != null ? (+state.saved || 0)
+      : (+state.startBalance || 0) + (state.entries || []).reduce(function(t,e){ return t+(+e.amount||0); }, 0);
     var pct = state.target>0 ? Math.min(100, total/state.target*100) : 0;
     var thisM = ym(new Date());
 
