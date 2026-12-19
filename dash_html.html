@@ -109,7 +109,7 @@
         </div>
       </div>
       <div class="empty" id="empty" style="display:none">
-        <p>Every voyage starts at the dock.<br>Add a month's savings to config.js to set sail.</p>
+        <p>Every voyage starts at the dock.<br>Set your savings in config.js to set sail.</p>
       </div>
     </section>
 
@@ -124,11 +124,6 @@
   </div>
 
   <div class="band" id="band">
-    <!-- Hidden until the regular savings routine is underway; misleading with sparse data.
-    <div class="stat"><div class="k">This month</div><div class="v" id="sThis">£0</div></div>
-    <div class="stat"><div class="k">Monthly average</div><div class="v" id="sAvg">£0</div></div>
-    <div class="stat"><div class="k">On course for</div><div class="v brass" id="sEta">—</div></div>
-    -->
     <div class="stat"><div class="k">Target date</div><div class="v" id="sTgtDate">—</div></div>
   </div>
 </div>
@@ -145,11 +140,10 @@
   // All data comes from config.js — there is no in-page editor or browser storage.
   var state = Object.assign({
     target: 72500,
-    startBalance: 0,
+    saved: 0,
     planStart: ym(new Date()),
     targetDate: addMonths(ym(new Date()), 30),
-    subtitle: "Mediterranean liveaboard",
-    entries: []   // [{ym:"2026-08", amount:1642}]
+    subtitle: "Mediterranean liveaboard"
   }, window.BOAT_CONFIG || {});
 
   function ym(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
@@ -159,17 +153,9 @@
   function prettyMonth(s){ var p=s.split("-"); return new Date(+p[0],+p[1]-1,1).toLocaleDateString("en-GB",{month:"short",year:"numeric"}); }
 
   function derived(){
-    var sorted = state.entries.slice().sort(function(a,b){ return a.ym<b.ym?-1:1; });
-    var sum = sorted.reduce(function(t,e){ return t+(+e.amount||0); },0);
-    var total = (+state.startBalance||0) + sum;
+    var total = +state.saved || 0;
     var pct = state.target>0 ? Math.min(100, total/state.target*100) : 0;
     var thisM = ym(new Date());
-    var thisEntry = sorted.filter(function(e){ return e.ym===thisM; }).reduce(function(t,e){ return t+(+e.amount||0); },0);
-    var avg = sorted.length ? sum/sorted.length : 0;
-    var remaining = Math.max(0, state.target-total);
-    var eta = null;
-    if(avg>0 && remaining>0){ eta = addMonths(thisM, Math.ceil(remaining/avg)); }
-    else if(remaining<=0){ eta = "Arrived"; }
 
     // same bounded-percentage approach as the savings pct, applied to time.
     // 1-indexed: the plan's start month counts as month 1, not month 0.
@@ -177,13 +163,12 @@
     var elapsedMonths = Math.min(totalMonths, Math.max(1, monthsBetween(state.planStart, thisM) + 1));
     var timePct = Math.min(100, elapsedMonths/totalMonths*100);
 
-    return {sorted:sorted, total:total, pct:pct, thisEntry:thisEntry, avg:avg, remaining:remaining, eta:eta,
-      totalMonths:totalMonths, elapsedMonths:elapsedMonths, timePct:timePct};
+    return {total:total, pct:pct, totalMonths:totalMonths, elapsedMonths:elapsedMonths, timePct:timePct};
   }
 
   function render(){
     var d = derived();
-    var hasData = d.sorted.length>0 || state.startBalance>0;
+    var hasData = d.total>0;
 
     document.getElementById("subtitle").textContent = state.subtitle;
     document.getElementById("target").textContent = fmtGBP(state.target);
@@ -198,8 +183,6 @@
     document.getElementById("readout").style.opacity = hasData ? "1" : "0";
 
     document.getElementById("sTgtDate").textContent = prettyMonth(state.targetDate);
-    // "This month" / "Monthly average" / "On course for" stats are hidden (see
-    // the commented-out .band markup above) until the savings routine settles in.
   }
 
   // ---- page rotation: dashboard <-> route map, every 60s ----
